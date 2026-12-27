@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <title>Mon cahier de révision</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://api.anthropic.com; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; object-src 'none'; base-uri 'none'">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icone-180.png"><link rel="icon" href="icons/icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Révisions"><meta name="theme-color" content="#ffe72e">
@@ -100,8 +100,8 @@ summary{cursor:pointer;font-weight:600;min-height:44px;align-content:center}
 <div id="cle-bloc" style="display:grid;gap:14px"><p>Colle ici une clé API Claude. Elle est gardée uniquement sur cet appareil et sert à lire les cours et à préparer les quiz.</p>
 <label>Clé API<input type="password" id="cle" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-api…" style="width:100%;min-height:48px;font-size:16px;padding:12px;border:2px solid var(--edge);border-radius:12px;background:var(--bg)"></label></div>
 <p id="cle-etat" role="status"></p><div class="row"><button class="go" id="cle-ok">Enregistrer</button><button type="button" id="cle-fermer">Fermer</button><button type="button" class="txt" id="cle-non">Effacer la clé</button></div></form></div>
-<main id="app" aria-live="polite"></main>
-<script src="pont.js?v=7"></script>
+<main id="app" aria-live="polite"></main><p id="souci" class="err" role="alert" hidden style="max-width:768px;margin:0 auto 16px"></p><p id="version" class="soft" style="text-align:center;padding:0 16px 24px">Version 8</p>
+<script src="pont.js?v=8"></script>
 <script>
 var _a, _b;
 {

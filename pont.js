@@ -1,4 +1,5 @@
 var _a, _b;
+const VERSION_APP = 8;
 {
   const def = (o, n, f) => {
     if (!o[n]) Object.defineProperty(o, n, { value: f, configurable: true, writable: true });
@@ -228,5 +229,32 @@ var _a, _b;
       v.disabled = false;
     };
     etat();
+  });
+  const souci = (d) => {
+    const e = document.getElementById("souci");
+    if (!e) return;
+    e.hidden = false;
+    e.textContent = "Un problème est survenu. (version " + VERSION_APP + ", détail : " + String(d).slice(0, 220) + ")";
+    e.scrollIntoView({ block: "center" });
+  };
+  addEventListener("error", (e) => {
+    if (e.message) souci(e.message + " ligne " + e.lineno);
+  });
+  addEventListener("unhandledrejection", (e) => souci(e.reason && e.reason.message || e.reason));
+  const maj = async () => {
+    try {
+      const r = await fetch("version.json?" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return;
+      const n = Number(await r.text());
+      if (!(n > VERSION_APP) || sessionStorage.getItem("maj") === String(n)) return;
+      if (document.getElementById("hero").hidden || !document.getElementById("reglages").hidden) return;
+      sessionStorage.setItem("maj", String(n));
+      location.replace("./?v=" + n);
+    } catch {
+    }
+  };
+  addEventListener("load", maj);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) maj();
   });
 }
