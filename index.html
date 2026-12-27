@@ -9,10 +9,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Playwrite+FR+Moderne:wght@300;400&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#11132b);--ink:light-dark(#17206e,#e9ebff);--soft:light-dark(#4b5390,#b4b9e6);
---line:light-dark(#dfe2f7,#20244a);--fluo:light-dark(#ffe72e,#f5dc1c);--red:light-dark(#d3193a,#ff7a8e);--ok:light-dark(#0b7a43,#5fdb9a);
---btn:light-dark(#2433c4,#5866f2);--card:light-dark(#fff,#191c3d);--edge:light-dark(#aab0de,#4a5090);--okbg:light-dark(#e2f7eb,#123527);--kobg:light-dark(#fdeaed,#40192a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:#fff;--ink:#17206e;--soft:#4b5390;
+--line:#dfe2f7;--fluo:#ffe72e;--red:#d3193a;--ok:#0b7a43;
+--btn:#2433c4;--card:#fff;--edge:#aab0de;--okbg:#e2f7eb;--kobg:#fdeaed}
+@media(prefers-color-scheme:dark){:root{--bg:#11132b;--ink:#e9ebff;--soft:#b4b9e6;--line:#20244a;--fluo:#f5dc1c;--red:#ff7a8e;--ok:#5fdb9a;--btn:#5866f2;--card:#191c3d;--edge:#4a5090;--okbg:#123527;--kobg:#40192a}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;
@@ -100,8 +100,7 @@ dialog{border:2px solid var(--edge);border-radius:16px;background:var(--card);co
 <label>Clé API<input type="password" id="cle" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-api…" style="width:100%;min-height:48px;font-size:16px;padding:12px;border:2px solid var(--edge);border-radius:12px;background:var(--bg)"></label>
 <p id="cle-etat" role="status"></p><div class="row"><button class="go" id="cle-ok">Enregistrer</button><button type="button" id="cle-fermer">Fermer</button><button type="button" class="txt" id="cle-non">Effacer la clé</button></div></form></dialog>
 <main id="app" aria-live="polite"></main>
-<script src="anthropic.js"></script>
-<script src="pont.js?v=2"></script>
+<script src="pont.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i), app=$('app');
