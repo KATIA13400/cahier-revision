@@ -96,11 +96,11 @@ dialog{border:2px solid var(--edge);border-radius:16px;background:var(--card);co
 </div></section>
 <input type="file" id="file" accept="image/*" multiple hidden>
 <dialog id="reglages"><form id="cle-form"><h2>Réglages (parent)</h2>
-<p>Colle ici une clé API Claude. Elle est gardée uniquement sur cet appareil et sert à lire les cours et à préparer les quiz.</p>
-<label>Clé API<input type="password" id="cle" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-api…" style="width:100%;min-height:48px;font-size:16px;padding:12px;border:2px solid var(--edge);border-radius:12px;background:var(--bg)"></label>
+<div id="cle-bloc" style="display:grid;gap:14px"><p>Colle ici une clé API Claude. Elle est gardée uniquement sur cet appareil et sert à lire les cours et à préparer les quiz.</p>
+<label>Clé API<input type="password" id="cle" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-api…" style="width:100%;min-height:48px;font-size:16px;padding:12px;border:2px solid var(--edge);border-radius:12px;background:var(--bg)"></label></div>
 <p id="cle-etat" role="status"></p><div class="row"><button class="go" id="cle-ok">Enregistrer</button><button type="button" id="cle-fermer">Fermer</button><button type="button" class="txt" id="cle-non">Effacer la clé</button></div></form></dialog>
 <main id="app" aria-live="polite"></main>
-<script src="pont.js?v=4"></script>
+<script src="pont.js?v=5"></script>
 <script>
 {
 const $=i=>document.getElementById(i), app=$('app');

@@ -61,13 +61,16 @@ navigator.storage?.persist?.().catch(()=>{});
 
 addEventListener('DOMContentLoaded',()=>{
  const d=document.getElementById('reglages'),i=document.getElementById('cle'),m=document.getElementById('cle-etat'),b=document.getElementById('ouvrir-reglages'),v=document.getElementById('cle-ok'),x=document.getElementById('cle-non');
- const etat=()=>{m.textContent=lire()?'Une clé est enregistrée sur cet appareil.':'Aucune clé enregistrée sur cet appareil.';x.hidden=!lire();b.classList.toggle('go',!lire())};
+ const bloc=document.getElementById('cle-bloc');
+ const etat=()=>{const a=!!lire();m.textContent=a?'✓ La clé est enregistrée sur cet appareil. Tu n’as rien à refaire.':'Aucune clé enregistrée sur cet appareil.';x.hidden=!a;bloc.hidden=v.hidden=a;b.classList.toggle('go',!lire())};
  b.onclick=()=>{i.value='';etat();d.showModal()};document.getElementById('cle-fermer').onclick=()=>d.close();
- x.onclick=()=>{localStorage.removeItem(K);etat()};
+ x.onclick=()=>{if(!confirm('Effacer la clé de cet appareil ? Il faudra la coller à nouveau.'))return;localStorage.removeItem(K);etat()};
  document.getElementById('cle-form').onsubmit=async e=>{e.preventDefault();const k=i.value.trim();if(!k)return;
   if(!/^sk-ant-/.test(k)||/^sk-ant-admin/.test(k)){m.textContent='Ce n’est pas une clé API Claude. Elle commence par sk-ant-api.';return}
   v.disabled=true;m.textContent='Je vérifie la clé…';
-  try{await verifier(k);localStorage.setItem(K,k);i.value='';etat();m.textContent='C’est bon, l’application est prête.'}
+  try{await verifier(k);try{localStorage.setItem(K,k)}catch{}
+   if(lire()!==k)throw faute('stockage','La clé est bonne, mais cet appareil refuse de la garder. Dans les réglages de Safari, désactive « Bloquer tous les cookies » et quitte la navigation privée.');
+   i.value='';etat();m.textContent='C’est bon, l’application est prête.';setTimeout(()=>d.close(),1800)}
   catch(e){m.textContent=e&&e.fr||'La vérification a échoué. Réessaie.'}
   v.disabled=false};
  etat()});
