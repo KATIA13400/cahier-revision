@@ -17,7 +17,7 @@ function traduire(e){const A=window.Anthropic;
 async function sample(input,o={}){
  const cle=lire();if(!cle)throw faute('cle',"L’application n’est pas encore réglée. Un parent doit ajouter la clé Claude dans Réglages.");
  try{
-  const client=new Anthropic({apiKey:cle,dangerouslyAllowBrowser:true});
+  const client=new Anthropic({apiKey:cle,dangerouslyAllowBrowser:true,maxRetries:1,timeout:60000});
   const messages=(typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({...m})));
   if(o.images?.length){const im=[];for(const b of o.images){let data;try{data=await jpeg(b)}catch{throw faute('image_rejected')}im.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data}})}
    const d=messages.at(-1);d.content=[...im,{type:'text',text:d.content}]}
@@ -41,8 +41,8 @@ addEventListener('DOMContentLoaded',()=>{
  document.getElementById('cle-form').onsubmit=async e=>{e.preventDefault();const k=i.value.trim();if(!k)return;
   if(!/^sk-ant-/.test(k)||/^sk-ant-admin/.test(k)){m.textContent='Ce n’est pas une clé API Claude. Elle commence par sk-ant-api.';return}
   v.disabled=true;m.textContent='Je vérifie la clé…';
-  try{await new Anthropic({apiKey:k,dangerouslyAllowBrowser:true,maxRetries:1}).models.retrieve(MODELE);localStorage.setItem(K,k);i.value='';etat();m.textContent='C’est bon, l’application est prête.'}
-  catch(e){m.textContent=e instanceof Anthropic.NotFoundError?'Cette clé n’a pas accès au modèle utilisé par l’application.':traduire(e).fr||'La vérification a échoué. Réessaie.'}
+  try{await new Anthropic({apiKey:k,dangerouslyAllowBrowser:true,maxRetries:0,timeout:15000}).models.retrieve(MODELE);localStorage.setItem(K,k);i.value='';etat();m.textContent='C’est bon, l’application est prête.'}
+  catch(e){m.textContent=e instanceof Anthropic.APIConnectionTimeoutError?'Claude ne répond pas depuis cet appareil. Un filtre bloque peut-être api.anthropic.com (Temps d’écran, wifi, VPN). La clé n’a pas été enregistrée.':e instanceof Anthropic.NotFoundError?'Cette clé n’a pas accès au modèle utilisé par l’application.':traduire(e).fr||'La vérification a échoué. Réessaie.'}
   v.disabled=false};
  etat()});
 }
