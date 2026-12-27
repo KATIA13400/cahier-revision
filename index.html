@@ -100,7 +100,7 @@ dialog{border:2px solid var(--edge);border-radius:16px;background:var(--card);co
 <label>Clé API<input type="password" id="cle" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-api…" style="width:100%;min-height:48px;font-size:16px;padding:12px;border:2px solid var(--edge);border-radius:12px;background:var(--bg)"></label>
 <p id="cle-etat" role="status"></p><div class="row"><button class="go" id="cle-ok">Enregistrer</button><button type="button" id="cle-fermer">Fermer</button><button type="button" class="txt" id="cle-non">Effacer la clé</button></div></form></dialog>
 <main id="app" aria-live="polite"></main>
-<script src="pont.js?v=3"></script>
+<script src="pont.js?v=4"></script>
 <script>
 {
 const $=i=>document.getElementById(i), app=$('app');
@@ -154,11 +154,21 @@ async function connect(){
 }
 
 /* ---------- lecture des photos ---------- */
-async function shrink(f){try{const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.88))}catch{return f}}
-$('shoot').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
- for(const f of fs){if(pics.length>=(imgs?.maxCount||4)){S.err=`Maximum ${imgs?.maxCount||4} photos à la fois.`;break}const b=await shrink(f);pics.push({b,u:URL.createObjectURL(b)})}
- S={v:'photos',err:S.err};draw()};
+/* <img> plutôt que createImageBitmap : plus sûr sur les vieux iPad, et l'orientation est respectée */
+const shrink=f=>new Promise(r=>{const u=URL.createObjectURL(f),im=new Image(),t=setTimeout(()=>end(null),20000);
+ const end=b=>{clearTimeout(t);URL.revokeObjectURL(u);r(b)};
+ im.onerror=()=>end(null);
+ im.onload=()=>{try{const W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,1568/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(end,'image/jpeg',.88)}catch{end(null)}};
+ im.src=u});
+/* iPadOS peut relancer l'application pendant la prise de vue : on le note pour pouvoir l'expliquer au retour */
+const pick=()=>{ls.set('revise-photo',Date.now());$('file').click()};
+$('shoot').onclick=pick;
+$('file').addEventListener('cancel',()=>ls.set('revise-photo',0));
+$('file').onchange=async e=>{const fs=[...e.target.files];e.target.value='';ls.set('revise-photo',0);if(!fs.length)return;
+ S={v:'photos',prep:true};draw();let m='';
+ for(const f of fs){if(pics.length>=(imgs?.maxCount||4)){m=`Maximum ${imgs?.maxCount||4} photos à la fois.`;break}
+  const b=await shrink(f);if(S.v!=='photos')return;if(b)pics.push({b,u:URL.createObjectURL(b)});else m="Cette photo ne s’ouvre pas. Reprends-la, ou choisis-en une autre dans la photothèque."}
+ S={v:pics.length?'photos':'home',err:m};draw();scrollTo(0,0)};
 async function read(){
  if(busy)return;if(!sample){S.err=sampleOk===false?"Ouvre cette page depuis Claude, en étant connecté, pour que je puisse lire tes photos.":"Je me prépare encore. Réessaie dans quelques secondes.";return draw()}
  busy=true;S.err='';draw();
@@ -322,9 +332,9 @@ home(){const L=Object.values(C).map(c=>({c,l:(c.quiz||[]).at(-1)})).sort((a,b)=>
  el('h2',{},L.length?'Mes cours':'Ton cahier est encore vide'),
  L.length?el('div',{class:'list'},L.map(({c,l})=>el('button',{type:'button',onclick:()=>go('cours',c.id)},el('b',{},c.titre),el('span',{class:'soft'},c.matiere),el('span',{},l?`${l.ok}/${l.n} en ${LV[l.niveau]?.toLowerCase()}, ${ago(l.d)}`:'Pas encore révisé'),c.rates?.length?el('span',{class:'soft'},`${c.rates.length} question${c.rates.length>1?'s':''} à retravailler`):null))):el('p',{},'Tes leçons photographiées se rangeront ici, avec tes scores et les questions à retravailler.'),
  L.some(x=>x.c.exemple)?null:el('div',{},demo),note&&el('p',{class:'soft'},note)]},
-photos(){return[el('h2',{},busy?'Je lis ton cours':'Tes photos'),
+photos(){if(S.prep)return[el('h2',{},'Je prépare ta photo'),wait('Quelques secondes…')];return[el('h2',{},busy?'Je lis ton cours':'Tes photos'),
  el('div',{class:'thumbs'},pics.map((p,i)=>el('div',{},el('img',{src:p.u,alt:`Photo ${i+1}`}),busy?null:btn('×',()=>{URL.revokeObjectURL(p.u);pics.splice(i,1);if(!pics.length)go('home');else draw()},'',{'aria-label':`Retirer la photo ${i+1}`})))),
- err(),busy?wait('Ça peut prendre une minute si la page est bien remplie.'):[el('p',{},'Bien à plat, nette, avec toute la page visible ? Si ta leçon fait plusieurs pages, ajoute-les maintenant.'),el('div',{class:'row'},btn('Lire mon cours',read,'go'),btn('Ajouter une photo',()=>$('file').click()))]]},
+ err(),busy?wait('Ça peut prendre une minute si la page est bien remplie.'):[el('p',{},'Bien à plat, nette, avec toute la page visible ? Si ta leçon fait plusieurs pages, ajoute-les maintenant.'),el('div',{class:'row'},btn('Lire mon cours',read,'go'),btn('Ajouter une photo',pick))]]},
 cours(){const c=C[S.cid];if(!c){S={v:'home'};return V.home()}
  if(![10,20,30,40].includes(c.nb))c.nb=20;
  const set=p=>{save({...C[c.id],...p});draw()};
@@ -379,7 +389,7 @@ let lastV='';
 function draw(){const h=S.v==='home';if(S.v!==lastV){lastV=S.v;slot()}$('hero').hidden=!h;$('home').hidden=h||busy;app.className=h?'wide':'';app.replaceChildren(...[V[S.v]()].flat(3).filter(Boolean));keep()}
 $('home').onclick=()=>go('home');
 C=ls.get('revise-cours')||{};(ls.get('revise-attente')||[]).forEach(i=>dirty.add(i));
-const boot=d=>{const s=d?.S||ls.get('revise-etat');if(s&&V[s.v]&&s.v!=='photos'&&(!s.Q||C[s.Q.cid]))S=s;S.err='';S.brouillon='';try{draw()}catch{S={v:'home'};draw()}connect();voices()};
+const boot=d=>{const s=d?.S||ls.get('revise-etat');if(s&&V[s.v]&&s.v!=='photos'&&(!s.Q||C[s.Q.cid]))S=s;S.err='';S.brouillon='';const ph=ls.get('revise-photo');if(ph){ls.set('revise-photo',0);if(Date.now()-ph<6e5){S={v:'home',err:'L’appareil s’est relancé pendant la photo, elle est perdue. Prends ta photo avec l’application Appareil photo, puis reviens ici et choisis-la dans la photothèque.'}}}try{draw()}catch{S={v:'home'};draw()}connect();voices()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S:plain(S)}));hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script></body></html>

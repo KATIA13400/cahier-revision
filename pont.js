@@ -4,7 +4,6 @@
 const K='revise-cle', MODELE='claude-haiku-5-5';
 const lire=()=>{try{return localStorage.getItem(K)||''}catch{return''}};
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
-const jpeg=async b=>{const m=await createImageBitmap(b),k=Math.min(1,1568/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*k);c.height=Math.round(m.height*k);c.getContext('2d').drawImage(m,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.88).split(',')[1]};
 const faute=(code,fr)=>({code,fr});
 /* Appel direct avec fetch, sans bibliothèque : doit marcher dès iOS 16.0 (pas de lookbehind, d'AbortSignal.any, etc.). */
 const API='https://api.anthropic.com/v1/';
@@ -48,7 +47,7 @@ async function sample(input,o={}){
  const cle=lire();if(!cle)throw faute('cle',"L’application n’est pas encore réglée. Un parent doit ajouter la clé Claude dans Réglages.");
  try{
   const messages=(typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({...m})));
-  if(o.images?.length){const im=[];for(const b of o.images){let data;try{data=await jpeg(b)}catch{throw faute('image_rejected')}im.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data}})}
+  if(o.images?.length){const im=[];for(const b of o.images){let data;try{data=await b64(b)}catch{throw faute('image_rejected')}im.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data}})}
    const d=messages.at(-1);d.content=[...im,{type:'text',text:d.content}]}
   const{text,fin}=await appeler(cle,{model:MODELE,max_tokens:32000,output_config:{effort:o.effort||'medium'},messages},o.signal,(text,delta)=>{if(!o.signal?.aborted)o.onText?.({text,delta})});
   if(fin==='refusal')throw faute('refused');
