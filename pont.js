@@ -31,6 +31,7 @@ var _a, _b;
     r.readAsDataURL(b);
   });
   const faute = (code, fr) => ({ code, fr });
+  const panne = (d) => faute("upstream_error", "Ça n’a pas marché. Réessaie. (détail : ".concat(String(d).slice(0, 220), ")"));
   const API = "https://api.anthropic.com/v1/";
   const entetes = (cle) => ({ "x-api-key": cle, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true", "content-type": "application/json" });
   const erreurHttp = async (r) => {
@@ -43,7 +44,7 @@ var _a, _b;
     if (r.status === 404) return faute("modele", "Cette clé n’a pas accès au modèle utilisé par l’application.");
     if (r.status === 402 || r.status === 400 && /credit|billing|usage limit/i.test(m)) return faute("credit", "Il n’y a plus de crédit Claude, ou la limite est atteinte. Un parent doit vérifier son compte.");
     if (r.status === 429) return faute("rate_limited");
-    return faute("upstream_error");
+    return panne("erreur ".concat(r.status, " ").concat(m));
   };
   async function borne(ms, ext, f) {
     const c = new AbortController();
@@ -67,7 +68,7 @@ var _a, _b;
       if (ext && ext.aborted) throw faute("cancelled");
       if (lent) throw faute("delai", "Claude ne répond pas depuis cet appareil. Vérifie le wifi, le Temps d’écran ou le VPN, puis réessaie.");
       if (e instanceof TypeError) throw faute("reseau", "Pas de connexion à Internet, ou Claude ne répond pas. Vérifie le wifi puis réessaie.");
-      throw faute("upstream_error");
+      throw panne(e);
     } finally {
       clearTimeout(t);
       if (ext) ext.removeEventListener("abort", stop);
@@ -98,7 +99,7 @@ var _a, _b;
         surTexte(text, e.delta.text);
       } else if (e.type === "message_delta") fin = e.delta.stop_reason || fin;
       else if (e.type === "message_stop") complet = true;
-      else if (e.type === "error") throw faute(e.error && e.error.type === "rate_limit_error" ? "rate_limited" : "upstream_error");
+      else if (e.type === "error") throw faute(e.error && e.error.type === "rate_limit_error" ? "rate_limited" : "upstream_error", e.error && e.error.type !== "rate_limit_error" ? "Claude a eu un problème. Réessaie dans une minute. (" + e.error.type + ")" : void 0);
     };
     for (; ; ) {
       const { done, value } = await l.read();
@@ -109,9 +110,29 @@ var _a, _b;
       p.forEach((x) => ligne(x.trim()));
       if (done) break;
     }
-    if (!complet) throw faute("upstream_error");
+    if (!complet) throw panne("réponse coupée en route");
     return { text, fin };
   });
+  const txt = { type: "string" };
+  const LECON = { type: "object", additionalProperties: false, required: ["type", "titre", "matiere", "contenu", "notions", "remarque"], properties: { type: { type: "string", enum: ["lecon", "exercice", "illisible", "autre"] }, titre: txt, matiere: txt, contenu: txt, notions: { type: "array", items: txt }, remarque: txt } };
+  const lireJson = (t) => {
+    try {
+      return JSON.parse(t);
+    } catch {
+      let s = false, x = false, o = "";
+      for (const c of t) {
+        if (s && !x && c === "\n") {
+          o += "\\n";
+          continue;
+        }
+        if (s && c === "\r") continue;
+        if (c === '"' && !x) s = !s;
+        x = s && c === "\\" && !x;
+        o += c;
+      }
+      return JSON.parse(o);
+    }
+  };
   async function sample(input, o = {}) {
     var _a2;
     const cle = lire();
@@ -132,7 +153,7 @@ var _a, _b;
         const d = messages.at(-1);
         d.content = [...im, { type: "text", text: d.content }];
       }
-      const { text, fin } = await appeler(cle, { model: MODELE, max_tokens: 32e3, output_config: { effort: o.effort || "medium" }, messages }, o.signal, (text2, delta) => {
+      const { text, fin } = await appeler(cle, { model: MODELE, max_tokens: 32e3, output_config: { effort: o.effort || "medium", ...o.images && o.images.length ? { format: { type: "json_schema", schema: LECON } } : {} }, messages }, o.signal, (text2, delta) => {
         var _a3, _b2;
         if (!((_a3 = o.signal) == null ? void 0 : _a3.aborted)) (_b2 = o.onText) == null ? void 0 : _b2.call(o, { text: text2, delta });
       });
@@ -140,16 +161,16 @@ var _a, _b;
       if (!text.trim()) throw faute("empty_completion");
       return { text, truncated: fin === "max_tokens" };
     } catch (e) {
-      throw e && typeof e.code === "string" ? e : faute("upstream_error");
+      throw e && typeof e.code === "string" ? e : panne(e);
     }
   }
   sample.json = async (i, o) => {
     const { text } = await sample(i, o);
     const a = text.search(/[{[]/), z = Math.max(text.lastIndexOf("}"), text.lastIndexOf("]"));
     try {
-      return JSON.parse(text.slice(a, z + 1));
+      return lireJson(text.slice(a, z + 1));
     } catch {
-      throw faute("invalid_json");
+      throw faute("invalid_json", "La réponse de Claude était incomplète. Réessaie, avec une seule page à la fois.");
     }
   };
   sample.limits = async () => ({ images: { maxCount: 5 } });
